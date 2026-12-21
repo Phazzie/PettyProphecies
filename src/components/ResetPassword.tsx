@@ -15,13 +15,13 @@ interface Props {
  * ResetPassword component — reads the ?token= query param and lets users set a new password.
  */
 export const ResetPassword: React.FC<Props> = ({ onSuccess }) => {
-  const [token, setToken] = useState("")
+  const [token, setToken] = useState<string | null>(null)
   const [password, setPassword] = useState("")
   const [confirm, setConfirm] = useState("")
   const [passwordError, setPasswordError] = useState("")
   const [confirmError, setConfirmError] = useState("")
   const [success, setSuccess] = useState(false)
-  const { request, loading } = useApiRequest<{ message: string }>()
+  const { request, loading, error } = useApiRequest<{ message: string }>()
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -52,6 +52,7 @@ export const ResetPassword: React.FC<Props> = ({ onSuccess }) => {
         method: "POST",
         body: { token, newPassword: password },
         onSuccess: () => {
+          window.history.replaceState(null, "", window.location.pathname)
           setSuccess(true)
           onSuccess?.()
         },
@@ -61,6 +62,7 @@ export const ResetPassword: React.FC<Props> = ({ onSuccess }) => {
     }
   }
 
+  if (token === null) return <LoadingSpinner />
   if (!token) {
     return (
       <div className="text-sm text-red-600" role="alert">
@@ -116,6 +118,13 @@ export const ResetPassword: React.FC<Props> = ({ onSuccess }) => {
         />
         {confirmError && <ErrorMessage id="confirm-password-error" message={confirmError} />}
       </div>
+      {error && (
+        <p role="alert" className="text-sm text-red-600">
+          {error.status === 400
+            ? "This link is invalid or expired. Return to login and request another one."
+            : "We couldn't reset your password. Please try again."}
+        </p>
+      )}
       <button
         type="submit"
         disabled={loading}

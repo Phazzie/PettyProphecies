@@ -6,10 +6,11 @@ import { PasswordReset } from "../../../models/PasswordReset"
 import { connectToDatabase } from "../../../utils/database"
 import { errorHandler } from "../../../middleware/errorHandler"
 import { rateLimitMiddleware } from "../../../middleware/rateLimit"
-import { sendPasswordResetEmail } from "../../../services/email"
+import logger from "../../../utils/logger"
+import { resetEmailConfigured, sendPasswordResetEmail } from "../../../services/email"
 
 const ForgotPasswordSchema = z.object({
-  email: z.string().email(),
+  email: z.string().email().toLowerCase(),
 })
 
 // Generic success message to avoid revealing whether an account exists
@@ -20,6 +21,9 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     return res.status(405).json({ message: "Method not allowed" })
   }
 
+  if (!resetEmailConfigured()) {
+    return res.status(503).json({ message: "Password recovery is unavailable" })
+  }
   await connectToDatabase()
 
   const result = ForgotPasswordSchema.safeParse(req.body)
@@ -51,7 +55,8 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
     await sendPasswordResetEmail(email, token)
   } catch {
-    // Swallow errors to prevent leaking information about account existence
+    // No addresses, credentials or reset links in logs or in the public response.
+    logger.error("Password recovery failed")
   }
 
   res.status(200).json({ message: GENERIC_MESSAGE })

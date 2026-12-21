@@ -36,14 +36,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   } else if (req.method === "PUT") {
     const { readingId, rating } = req.body ?? {}
 
-    if (!readingId || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+    if (typeof readingId !== "string" || !/^[a-f0-9]{24}$/i.test(readingId) ||
+        !Number.isInteger(rating) || rating < 1 || rating > 5) {
       throw new ValidationError("Invalid rating data")
     }
 
     try {
       await connectToDatabase()
       const updatedReading = await Reading.findOneAndUpdate(
-        { _id: readingId, userId: req.userId },
+        { _id: readingId, userId },
         { rating },
         { new: true },
       )

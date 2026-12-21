@@ -29,8 +29,7 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Run ESLint
-        run: npm run lint --if-present
-        continue-on-error: true
+        run: npm run lint
 
       - name: Type check
         run: npx tsc --noEmit
