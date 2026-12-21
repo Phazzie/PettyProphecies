@@ -4,14 +4,16 @@ import { createMocks } from "node-mocks-http"
 import forgot from "../../src/pages/api/auth/forgot-password"
 import reset from "../../src/pages/api/auth/reset-password"
 import { PasswordReset } from "../../src/models/PasswordReset"
-import { User } from "../../src/models/User"
 import logger from "../../src/utils/logger"
 
 const mockSend = jest.fn()
 jest.mock("resend", () => ({ Resend: jest.fn(() => ({ emails: { send: mockSend } })) }))
+const mockFindOne = jest.fn()
+const mockFindById = jest.fn()
+
 jest.mock("../../src/utils/database", () => ({ connectToDatabase: jest.fn() }))
 jest.mock("../../src/utils/logger", () => ({ error: jest.fn() }))
-jest.mock("../../src/models/User", () => ({ User: { findOne: jest.fn(), findById: jest.fn() } }))
+jest.mock("../../src/models/User", () => ({ User: { findOne: (...args: unknown[]) => mockFindOne(...args), findById: (...args: unknown[]) => mockFindById(...args) } }))
 jest.mock("../../src/models/PasswordReset", () => ({
   PasswordReset: { deleteMany: jest.fn(), create: jest.fn(), findOneAndDelete: jest.fn() },
 }))
@@ -35,16 +37,16 @@ test("missing mail configuration fails before user lookup", async () => {
   delete process.env.RESEND_API_KEY
   const result = await post(forgot, { email })
   expect(result._getStatusCode()).toBe(503)
-  expect(User.findOne).not.toHaveBeenCalled()
+  expect(mockFindOne).not.toHaveBeenCalled()
   expect(mockSend).not.toHaveBeenCalled()
 })
 
 test("the recovery email links to the form and the response never contains the link", async () => {
-  jest.mocked(User.findOne).mockResolvedValueOnce({ _id: "reader" }).mockResolvedValueOnce(null)
+  mockFindOne.mockResolvedValueOnce({ _id: "reader" }).mockResolvedValueOnce(null)
   mockSend.mockResolvedValueOnce({ error: null })
   const known = await post(forgot, { email: email.toUpperCase() })
   expect(known._getStatusCode()).toBe(200)
-  expect(User.findOne).toHaveBeenCalledWith({ email })
+  expect(mockFindOne).toHaveBeenCalledWith({ email })
   const { token } = jest.mocked(PasswordReset.create).mock.calls[0][0] as { token: string }
   expect(token).toHaveLength(64)
   expect(mockSend).toHaveBeenCalledWith(expect.objectContaining({
@@ -57,7 +59,7 @@ test("the recovery email links to the form and the response never contains the l
 })
 
 test("provider failure leaves the same public response and a generic diagnostic", async () => {
-  jest.mocked(User.findOne).mockResolvedValueOnce({ _id: "reader" }).mockResolvedValueOnce(null)
+  mockFindOne.mockResolvedValueOnce({ _id: "reader" }).mockResolvedValueOnce(null)
   mockSend.mockResolvedValueOnce({ error: { message: "provider failure" } })
   const failure = await post(forgot, { email })
   const absent = await post(forgot, { email: "unknown@example.test" })
@@ -68,7 +70,7 @@ test("provider failure leaves the same public response and a generic diagnostic"
 test("only a current unused link may update the password", async () => {
   const save = jest.fn()
   const user = { _id: "reader", password: "original", save }
-  jest.mocked(User.findById).mockResolvedValueOnce(user)
+  mockFindById.mockResolvedValueOnce(user)
   jest.mocked(PasswordReset.findOneAndDelete).mockResolvedValueOnce({ userId: "reader" }).mockResolvedValueOnce(null)
   const body = { token: "test-only", newPassword: "NewExample!123" }
   expect((await post(reset, body))._getStatusCode()).toBe(200)

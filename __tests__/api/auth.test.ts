@@ -5,10 +5,12 @@ import { User } from "../../src/models/User"
 
 const mockSave = jest.fn()
 
+const mockFindOne = jest.fn()
+
 jest.mock("../../src/utils/database", () => ({ connectToDatabase: jest.fn() }))
 jest.mock("../../src/utils/logger", () => ({ error: jest.fn() }))
 jest.mock("../../src/models/User", () => ({
-  User: Object.assign(jest.fn(() => ({ save: mockSave })), { findOne: jest.fn() }),
+  User: Object.assign(jest.fn(() => ({ save: mockSave })), { findOne: (...args: unknown[]) => mockFindOne(...args) }),
 }))
 
 const email = "reader@example.test"
@@ -45,10 +47,10 @@ test("registration saves the normalized address and only returns a confirmation"
 
 test("login normalizes the email and restores the session from the cookie", async () => {
   const comparePassword = jest.fn().mockResolvedValue(true)
-  jest.mocked(User.findOne).mockResolvedValueOnce({ _id: "reader-id", comparePassword })
+  mockFindOne.mockResolvedValueOnce({ _id: "reader-id", comparePassword })
   const login = await call("login", { email: email.toUpperCase(), password })
   expect(login._getStatusCode()).toBe(200)
-  expect(User.findOne).toHaveBeenCalledWith({ email })
+  expect(mockFindOne).toHaveBeenCalledWith({ email })
   expect(comparePassword).toHaveBeenCalledWith(password)
   expect(login._getJSONData()).not.toHaveProperty("token")
   const header = String(login.getHeader("Set-Cookie"))
@@ -59,7 +61,7 @@ test("login normalizes the email and restores the session from the cookie", asyn
 })
 
 test("invalid credentials return the same response for both failure modes", async () => {
-  jest.mocked(User.findOne).mockResolvedValueOnce(null)
+  mockFindOne.mockResolvedValueOnce(null)
     .mockResolvedValueOnce({ comparePassword: jest.fn().mockResolvedValue(false) })
   for (let attempt = 0; attempt < 2; attempt++) {
     const result = await call("login", { email, password })

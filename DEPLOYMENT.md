@@ -17,7 +17,7 @@ This guide provides comprehensive instructions for deploying the Passive-Aggress
 
 ## Prerequisites
 
-- **Node.js** 20.x or higher
+- **Node.js** 22.13+ (CI and Docker use 24.x)
 - **npm** or **yarn**
 - **MongoDB** database (local or cloud)
 - **Git** for version control
@@ -34,6 +34,7 @@ MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/dbname
 
 # JWT Secret (REQUIRED - Generate a strong random string)
 JWT_SECRET=your-super-secret-jwt-key-min-32-characters
+CSRF_SECRET=use-a-separate-random-secret
 
 # Node Environment
 NODE_ENV=production

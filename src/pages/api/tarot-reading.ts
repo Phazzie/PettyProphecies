@@ -30,7 +30,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       logger.info("New reading created", { userId, spreadName })
 
       res.status(200).json({ reading, interpretation, readingId: newReading._id })
-    } catch (error) {
+    } catch {
       throw new DatabaseError("Failed to save reading")
     }
   } else if (req.method === "PUT") {

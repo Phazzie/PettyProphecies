@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { useAuth } from "@/lib/AuthContext"
 import { Login } from "@/src/components/Login"
 import { Register } from "@/src/components/Register"
@@ -22,21 +22,6 @@ import ErrorBoundary from "@/src/components/ErrorBoundary"
 export function HomePage() {
   const { isAuthenticated, logout } = useAuth()
   const [activeTab, setActiveTab] = useState<"reading" | "dashboard">("reading")
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  // Prevent SSR mismatch by not rendering until client-side
-  if (!mounted) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-purple-400 via-pink-500 to-red-500 flex items-center justify-center">
-        <LoadingSpinner />
-      </div>
-    )
-  }
-
   return (
     <ErrorBoundary>
       <div className="min-h-screen bg-gradient-to-br from-purple-400 via-pink-500 to-red-500 py-6 flex flex-col justify-center sm:py-12">

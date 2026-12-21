@@ -14,23 +14,9 @@ const userSchema = new mongoose.Schema({
   password: { type: String, required: true },
 })
 
-userSchema.index({ email: 1 }, { unique: true })
-userSchema.index({ username: 1 }, { unique: true })
-
-userSchema.pre<IUser>("save", async function (next) {
-  if (!this.isModified("password")) return next()
-
-  try {
-    const salt = await bcrypt.genSalt(10)
-    this.password = await bcrypt.hash(this.password, salt)
-    next()
-  } catch (error) {
-    if (error instanceof Error) {
-      next(error)
-    } else {
-      next(new Error("Unknown error during password hashing"))
-    }
-  }
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) return
+  this.password = await bcrypt.hash(this.password, 10)
 })
 
 userSchema.methods.comparePassword = async function (candidatePassword: string): Promise<boolean> {
