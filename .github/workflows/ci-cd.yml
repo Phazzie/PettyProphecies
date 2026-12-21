@@ -100,7 +100,15 @@ jobs:
         run: npm ci --legacy-peer-deps
 
       - name: Build Next.js application
-        run: npm run build
+        # API modules may read these when Next collects page data. The browser
+        # test generates its own keys and uses a fresh database at runtime.
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/build_only
+        run: |
+          JWT_SECRET="$(openssl rand -hex 40)"
+          CSRF_SECRET="$(openssl rand -hex 40)"
+          export JWT_SECRET CSRF_SECRET
+          npm run build
 
       - uses: actions/setup-python@v5
         with:
