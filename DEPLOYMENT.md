@@ -24,6 +24,8 @@ This guide provides comprehensive instructions for deploying the Passive-Aggress
 
 ## Environment Variables
 
+Provide `MONGODB_URI`, `JWT_SECRET` and `CSRF_SECRET` in each Vercel environment that runs the API. Use a separate database and separate secrets for preview deployments. The repository does not contain Vercel secret aliases. Configure optional integrations separately. A successful build alone cannot verify database access or login.
+
 Create a `.env.local` file in the root directory with the following variables:
 
 ```env

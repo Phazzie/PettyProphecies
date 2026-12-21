@@ -152,7 +152,8 @@ jobs:
   ai-code-review:
     name: AI-Powered Code Review
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
+    needs: [lint-and-type-check, test, build]
+    if: always() && github.event_name == 'pull_request'
     permissions:
       contents: read
       pull-requests: write
@@ -166,32 +167,23 @@ jobs:
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const fs = require('fs');
-            const { execSync } = require('child_process');
-
-            // Get changed files
-            const changedFiles = execSync('git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }}')
-              .toString()
-              .split('\n')
-              .filter(f => f.endsWith('.ts') || f.endsWith('.tsx') || f.endsWith('.js') || f.endsWith('.jsx'));
-
-            let reviewComment = '## 🤖 AI Code Review\n\n';
-            reviewComment += `Analyzed ${changedFiles.length} files\n\n`;
-            reviewComment += '### Quick Checks:\n';
-            reviewComment += '- ✅ TypeScript files detected\n';
-            reviewComment += '- ✅ Build passed\n';
-            reviewComment += '- ✅ Tests passed\n\n';
-            reviewComment += '### Recommendations:\n';
-            reviewComment += '- Consider adding error boundaries for new components\n';
-            reviewComment += '- Ensure proper prop typing for all components\n';
-            reviewComment += '- Add unit tests for new utility functions\n\n';
-            reviewComment += '_This is an automated review. For detailed analysis, consider using Claude Code or Copilot CLI._';
-
-            github.rest.issues.createComment({
+            const { execFileSync } = require('node:child_process');
+            const { base, head } = context.payload.pull_request;
+            const changed = execFileSync('git', ['diff', '--name-only', '-z', base.sha, head.sha], { encoding: 'utf8' })
+              .split('\0')
+              .filter(name => /\.[jt]sx?$/.test(name));
+            const body = [
+              '## Application checks',
+              '',
+              'JavaScript and TypeScript files changed: ' + changed.length,
+              'Lint and type-check job: ${{ needs.lint-and-type-check.result }}',
+              'Tests: ${{ needs.test.result }}',
+              'Production build: ${{ needs.build.result }}',
+            ].join('\n');
+            await github.rest.issues.createComment({
+              ...context.repo,
               issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.name,
-              body: reviewComment
+              body
             });
 
   deploy-staging:
