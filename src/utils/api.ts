@@ -9,7 +9,7 @@ interface CacheItem<T> {
 }
 
 // In-memory cache object
-const cache: { [key: string]: CacheItem<any> } = {}
+const cache = new Map<string, CacheItem<unknown>>()
 
 /**
  * Makes an API request with caching capabilities
@@ -24,12 +24,13 @@ export async function apiRequest<T>(
   options: RequestInit = {},
   cacheTime: number = 5 * 60 * 1000, // 5 minutes default cache time
 ): Promise<T> {
-  const cacheKey = `${url}-${JSON.stringify(options)}`
-  const cachedItem = cache[cacheKey]
+  // Cache only default reads. A mutation or a request with custom credentials must always run.
+  const cacheKey = cacheTime > 0 && Object.keys(options).length === 0 ? url : undefined
+  const cachedItem = cacheKey ? cache.get(cacheKey) : undefined
 
   // Return cached data if it exists and hasn't expired
   if (cachedItem && cachedItem.expiry > Date.now()) {
-    return cachedItem.data
+    return cachedItem.data as T
   }
 
   try {
@@ -45,13 +46,9 @@ export async function apiRequest<T>(
       throw new Error(`HTTP error! status: ${response.status}`)
     }
 
-    const data = await response.json()
+    const data: T = await response.json()
 
-    // Cache the response
-    cache[cacheKey] = {
-      data,
-      expiry: Date.now() + cacheTime,
-    }
+    if (cacheKey) cache.set(cacheKey, { data, expiry: Date.now() + cacheTime })
 
     return data
   } catch (error) {

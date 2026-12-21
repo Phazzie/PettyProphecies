@@ -18,7 +18,7 @@ export function authMiddleware(handler: (req: NextApiRequest, res: NextApiRespon
         return handler(req, res)
       }
       return res.status(401).json({ message: "Invalid token payload" })
-    } catch (error) {
+    } catch {
       return res.status(401).json({ message: "Invalid token" })
     }
   }

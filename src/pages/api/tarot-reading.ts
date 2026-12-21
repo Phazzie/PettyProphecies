@@ -4,51 +4,47 @@ import { errorHandler } from "../../middleware/errorHandler"
 import { requestLogger } from "../../middleware/requestLogger"
 import { rateLimitMiddleware } from "../../middleware/rateLimit"
 import { withCsrf } from "../../middleware/csrf"
-import { getSpreadByName } from "../../data/tarotSpreads"
+import { drawReading } from "../../readings/drawReading"
+import { historyEntry } from "../../readings/historyEntry"
 import { connectToDatabase } from "../../utils/database"
 import { Reading } from "../../models/Reading"
 import logger from "../../utils/logger"
 import { ValidationError, DatabaseError } from "../../types/errors"
 
 async function handler(req: NextApiRequest, res: NextApiResponse) {
-  await connectToDatabase()
-
+  const { userId } = req
+  if (!userId) {
+    res.status(401).json({ message: "Authentication required" })
+    return
+  }
   if (req.method === "POST") {
-    const { spreadName } = req.body
-    const spread = getSpreadByName(spreadName)
-
-    if (!spread) {
-      throw new ValidationError("Invalid spread name")
-    }
-
-    const reading = spread.getReading()
-    const interpretation = spread.interpret(reading)
+    const result = drawReading(req.body?.spreadName)
+    if (!result) throw new ValidationError("Invalid spread name")
+    const { spreadName, reading, interpretation } = result
 
     try {
-      const newReading = new Reading({
-        userId: req.userId,
-        spreadName,
-        cards: reading.map((card) => card.name),
-        interpretation,
-      })
+      await connectToDatabase()
+      const newReading = new Reading(historyEntry(userId, result))
       await newReading.save()
 
-      logger.info("New reading created", { userId: req.userId, spreadName })
+      logger.info("New reading created", { userId, spreadName })
 
       res.status(200).json({ reading, interpretation, readingId: newReading._id })
-    } catch (error) {
+    } catch {
       throw new DatabaseError("Failed to save reading")
     }
   } else if (req.method === "PUT") {
-    const { readingId, rating } = req.body
+    const { readingId, rating } = req.body ?? {}
 
-    if (!readingId || typeof rating !== "number" || rating < 1 || rating > 5) {
+    if (typeof readingId !== "string" || !/^[a-f0-9]{24}$/i.test(readingId) ||
+        !Number.isInteger(rating) || rating < 1 || rating > 5) {
       throw new ValidationError("Invalid rating data")
     }
 
     try {
+      await connectToDatabase()
       const updatedReading = await Reading.findOneAndUpdate(
-        { _id: readingId, userId: req.userId },
+        { _id: readingId, userId },
         { rating },
         { new: true },
       )

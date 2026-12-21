@@ -41,7 +41,7 @@ const LoginSchema = z.object({
   email: z
     .string()
     .email()
-    .transform((v) => xss(v)),
+    .transform((v) => xss(v.toLowerCase())),
   password: z.string().min(1),
 })
 
@@ -64,7 +64,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 async function handleRegister(req: NextApiRequest, res: NextApiResponse) {
   const result = RegisterSchema.safeParse(req.body)
   if (!result.success) {
-    throw new ValidationError(result.error.errors[0]?.message ?? "Invalid input")
+    throw new ValidationError(result.error.issues[0]?.message ?? "Invalid input")
   }
 
   const { username, email, password } = result.data

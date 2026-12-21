@@ -37,8 +37,7 @@ export const ForgotPassword: React.FC<Props> = ({ onBack }) => {
       })
       setSubmitted(true)
     } catch {
-      // The endpoint always returns 200; error here means network issue
-      setSubmitted(true)
+      setEmailError("Password recovery is unavailable right now. Please try again later.")
     }
   }
 

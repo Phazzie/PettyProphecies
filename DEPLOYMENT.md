@@ -17,12 +17,14 @@ This guide provides comprehensive instructions for deploying the Passive-Aggress
 
 ## Prerequisites
 
-- **Node.js** 20.x or higher
+- **Node.js** 22.13+ (CI and Docker use 24.x)
 - **npm** or **yarn**
 - **MongoDB** database (local or cloud)
 - **Git** for version control
 
 ## Environment Variables
+
+Provide `MONGODB_URI`, `JWT_SECRET` and `CSRF_SECRET` in each Vercel environment that runs the API. Use a separate database and separate secrets for preview deployments. The repository does not contain Vercel secret aliases. For password recovery, set `RESEND_API_KEY`, verify the sender with Resend, and set `NEXT_PUBLIC_APP_URL` to the public HTTPS origin of this environment before building. The recovery endpoint reports 503 when those settings are absent. Configure optional integrations separately. A successful build alone cannot verify database access or login.
 
 Create a `.env.local` file in the root directory with the following variables:
 
@@ -32,6 +34,7 @@ MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/dbname
 
 # JWT Secret (REQUIRED - Generate a strong random string)
 JWT_SECRET=your-super-secret-jwt-key-min-32-characters
+CSRF_SECRET=use-a-separate-random-secret
 
 # Node Environment
 NODE_ENV=production

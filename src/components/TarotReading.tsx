@@ -53,6 +53,7 @@ export const TarotReading: React.FC = () => {
           headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
         })
         setReading(data)
+        setRating(null)
         toast.info(getPassiveAggressiveMessage("reading"))
       } catch (err) {
         console.error("Error getting tarot reading:", err)
@@ -128,6 +129,7 @@ export const TarotReading: React.FC = () => {
               {[1, 2, 3, 4, 5].map((value) => (
                 <button
                   key={value}
+                  disabled={loading}
                   onClick={() => handleRating(value)}
                   className={`mr-1 p-1 rounded-full ${
                     rating && value <= rating ? "text-yellow-400" : "text-gray-400"

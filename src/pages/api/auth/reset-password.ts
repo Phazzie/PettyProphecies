@@ -26,12 +26,13 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
 
   const result = ResetPasswordSchema.safeParse(req.body)
   if (!result.success) {
-    throw new ValidationError(result.error.errors[0]?.message ?? "Invalid input")
+    throw new ValidationError(result.error.issues[0]?.message ?? "Invalid input")
   }
 
   const { token, newPassword } = result.data
 
-  const resetRecord = await PasswordReset.findOne({
+  // Consume this link in one operation, including when two requests arrive together.
+  const resetRecord = await PasswordReset.findOneAndDelete({
     token,
     expiresAt: { $gt: new Date() },
   })

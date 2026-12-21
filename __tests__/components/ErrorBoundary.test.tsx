@@ -1,3 +1,4 @@
+import "@testing-library/jest-dom"
 import { render, screen } from "@testing-library/react"
 import { ErrorBoundary } from "../../components/ErrorBoundary"
 import { jest } from "@jest/globals"

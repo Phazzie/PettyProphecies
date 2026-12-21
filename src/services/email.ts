@@ -1,6 +1,8 @@
 import { Resend } from "resend"
 
-const resend = new Resend(process.env.RESEND_API_KEY)
+export function resetEmailConfigured(): boolean {
+  return Boolean(process.env.RESEND_API_KEY && process.env.NEXT_PUBLIC_APP_URL)
+}
 
 /**
  * Sends a password reset email to the user.
@@ -8,10 +10,11 @@ const resend = new Resend(process.env.RESEND_API_KEY)
  * @param token - One-time reset token (raw, not hashed)
  */
 export async function sendPasswordResetEmail(email: string, token: string): Promise<void> {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
-  const resetUrl = `${appUrl}/reset-password?token=${token}`
+  const resend = new Resend(process.env.RESEND_API_KEY)
+  const resetUrl = new URL("/reset-password", process.env.NEXT_PUBLIC_APP_URL)
+  resetUrl.searchParams.set("token", token)
 
-  await resend.emails.send({
+  const { error } = await resend.emails.send({
     from: "Passive-Aggressive Tarot <noreply@petty-prophecies.com>",
     to: email,
     subject: "Password Reset (Since You Forgot Again)",
@@ -24,4 +27,5 @@ export async function sendPasswordResetEmail(email: string, token: string): Prom
          Your account is safe — for now.</p>
     `,
   })
+  if (error) throw new Error("Password reset email was not accepted")
 }

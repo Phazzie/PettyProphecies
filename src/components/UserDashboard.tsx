@@ -1,6 +1,12 @@
 import type React from "react"
 import { useState, useEffect } from "react"
-import type { IReading } from "../models/Reading"
+interface ReadingSummary {
+  _id: string
+  spreadName: string
+  interpretation: string
+  rating?: number
+  createdAt: string
+}
 import { LoadingSpinner } from "./LoadingSpinner"
 
 /**
@@ -8,47 +14,46 @@ import { LoadingSpinner } from "./LoadingSpinner"
  * @returns {JSX.Element} The UserDashboard component
  */
 export const UserDashboard: React.FC = () => {
-  const [readings, setReadings] = useState<IReading[]>([])
   const [currentPage, setCurrentPage] = useState(1)
-  const [totalPages, setTotalPages] = useState(1)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState("")
+  const [result, setResult] = useState<{
+    page: number
+    readings: ReadingSummary[]
+    totalPages: number
+    error?: string
+  } | null>(null)
 
   useEffect(() => {
-    fetchReadings(currentPage)
+    const controller = new AbortController()
+    async function loadPage() {
+      try {
+        const response = await fetch(`/api/user/readings?page=${currentPage}`, { signal: controller.signal })
+        if (!response.ok) throw new Error("Request failed")
+        const { readings, totalPages } = await response.json()
+        if (!controller.signal.aborted) setResult({ page: currentPage, readings, totalPages })
+      } catch {
+        if (!controller.signal.aborted) {
+          setResult({ page: currentPage, readings: [], totalPages: currentPage, error: "Failed to fetch readings" })
+        }
+      }
+    }
+    void loadPage()
+    return () => controller.abort()
   }, [currentPage])
 
-  /**
-   * Fetches readings for the current page
-   * @param {number} page - The page number to fetch
-   */
-  const fetchReadings = async (page: number) => {
-    setIsLoading(true)
-    setError("")
-    try {
-      const response = await fetch(`/api/user/readings?page=${page}`)
-
-      if (response.ok) {
-        const data = await response.json()
-        setReadings(data.readings)
-        setTotalPages(data.totalPages)
-      } else {
-        setError("Failed to fetch readings")
-      }
-    } catch (err) {
-      setError("An error occurred while fetching readings")
-    } finally {
-      setIsLoading(false)
-    }
-  }
+  const isLoading = result?.page !== currentPage
+  const { readings = [], totalPages = 1, error } = result ?? {}
 
   return (
     <div className="bg-white dark:bg-gray-800 shadow-md rounded-lg p-6">
       <h2 className="text-2xl font-bold mb-6">Your Past Readings</h2>
-      {error && <p className="text-red-500 mb-4">{error}</p>}
       {isLoading ? (
         <div className="flex justify-center items-center h-64">
           <LoadingSpinner size="large" />
+        </div>
+      ) : error ? (
+        <div role="alert">
+          <p className="text-red-500 mb-4">{error}</p>
+          {currentPage > 1 && <button onClick={() => setCurrentPage(currentPage - 1)}>Previous</button>}
         </div>
       ) : readings.length === 0 ? (
         <p className="text-center text-gray-600 dark:text-gray-400">
@@ -58,7 +63,7 @@ export const UserDashboard: React.FC = () => {
         <>
           <ul className="divide-y divide-gray-200 dark:divide-gray-700">
             {readings.map((reading) => (
-              <li key={reading._id?.toString()} className="py-4">
+              <li key={reading._id} className="py-4">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between">
                   <div className="flex-1 min-w-0">
                     <h3 className="text-lg font-medium text-gray-900 dark:text-gray-100">{reading.spreadName}</h3>

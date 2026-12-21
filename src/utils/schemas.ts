@@ -130,7 +130,7 @@ export function safeValidateRequest<T>(
 export function formatZodError(error: z.ZodError) {
   return {
     message: "Validation failed. Maybe try following the rules?",
-    errors: error.errors.map((err) => ({
+    errors: error.issues.map((err) => ({
       field: err.path.join("."),
       message: err.message,
     })),

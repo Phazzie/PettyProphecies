@@ -2,7 +2,7 @@
 
 A sassy Next.js application that delivers hilariously passive-aggressive tarot readings. Because sometimes the universe needs to tell you things with a bit of attitude.
 
-[![CI/CD](https://github.com/your-repo/PettyProphecies/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/your-repo/PettyProphecies/actions)
+[![CI/CD](https://github.com/Phazzie/PettyProphecies/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Phazzie/PettyProphecies/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ## ✨ Features
@@ -21,7 +21,7 @@ A sassy Next.js application that delivers hilariously passive-aggressive tarot r
 
 ### Prerequisites
 
-- Node.js 20.x or higher
+- Node.js 22.13+ (CI and Docker use 24.x)
 - MongoDB (local or Atlas)
 - npm or yarn
 
@@ -29,11 +29,11 @@ A sassy Next.js application that delivers hilariously passive-aggressive tarot r
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-repo/PettyProphecies.git
+git clone https://github.com/Phazzie/PettyProphecies.git
 cd PettyProphecies
 
 # Install dependencies
-npm install --legacy-peer-deps
+npm ci --legacy-peer-deps
 
 # Copy environment variables
 cp .env.example .env.local
@@ -62,6 +62,12 @@ npm run build
 npm start
 ```
 
+### Browser regression test
+
+After a production build, install Python 3.12 with Playwright 1.62.0, run `python -m playwright install chromium` and make a local `mongod` available on PATH. Then run `python tests/e2e/browser.py` from the project root. Set `MONGOD_BIN` or `CHROMIUM_BIN` to use specific executables.
+
+The test starts the standalone build on loopback port 3193 and a throwaway database on 28241. It registers a reader, exercises every spread, checks saved history and ratings, signs out, and tests a single-use reset link. The test inserts a reset record directly and never sends email. Use a clean build without production environment files.
+
 ## 🐳 Docker Deployment
 
 ### Quick Start with Docker Compose
@@ -88,7 +94,7 @@ docker run -p 3000:3000 -e MONGODB_URI=your-uri -e JWT_SECRET=your-secret passiv
 ## 📦 Tech Stack
 
 **Frontend:**
-- Next.js 14 (App Router)
+- Next.js 16 (App Router with Pages API routes)
 - React 18
 - TypeScript
 - Tailwind CSS
@@ -115,14 +121,13 @@ docker run -p 3000:3000 -e MONGODB_URI=your-uri -e JWT_SECRET=your-secret passiv
 
 ```
 /PettyProphecies
-├── app/                    # Next.js App Router pages
-│   ├── layout.tsx         # Root layout with providers
-│   └── page.tsx           # Home page
 ├── components/            # React components
 │   ├── HomePage.tsx       # Main app component
 │   ├── ui/               # Radix UI components
 │   └── SentryProvider.tsx # Error tracking
 ├── src/
+│   ├── app/               # Home and password reset pages
+│   ├── readings/          # Draw and history mapping
 │   ├── components/        # Feature components
 │   │   ├── Login.tsx
 │   │   ├── Register.tsx
@@ -167,6 +172,7 @@ Required environment variables:
 ```env
 MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/dbname
 JWT_SECRET=generate-a-secure-random-string-min-32-chars
+CSRF_SECRET=generate-a-separate-random-secret
 NODE_ENV=production
 ```
 
@@ -232,7 +238,9 @@ See [.github/CLAUDE_CODE_CI_AUTOMATION.md](.github/CLAUDE_CODE_CI_AUTOMATION.md)
 **Authentication:**
 - `POST /api/auth/register` - Register new user
 - `POST /api/auth/login` - Login user
-- `GET /api/auth/logout` - Logout user
+- `POST /api/auth/logout` - Logout user
+- `POST /api/auth/forgot-password` - Request a link when email is configured
+- `POST /api/auth/reset-password` - Consume a one-time link
 
 **Tarot Readings:**
 - `POST /api/tarot-reading` - Get new reading (requires auth)

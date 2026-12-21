@@ -36,3 +36,12 @@ describe("apiRequest", () => {
     await expect(apiRequest("/api/test3")).rejects.toThrow("HTTP error! status: 500")
   })
 })
+test("identical reading requests still produce separate draws", async () => {
+  fetchMock.resetMocks()
+  fetchMock.mockResponseOnce(JSON.stringify({ id: 1 }))
+  fetchMock.mockResponseOnce(JSON.stringify({ id: 2 }))
+  const request = { method: "POST", body: JSON.stringify({ spread: "example" }) }
+  expect(await apiRequest("/api/draw", request)).toEqual({ id: 1 })
+  expect(await apiRequest("/api/draw", request)).toEqual({ id: 2 })
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+})

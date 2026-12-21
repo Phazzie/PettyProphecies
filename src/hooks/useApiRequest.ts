@@ -4,7 +4,7 @@ import { ApiError, handleApiError } from "../utils/apiErrorHandler"
 interface ApiRequestOptions<T> {
   url: string
   method?: "GET" | "POST" | "PUT" | "DELETE"
-  body?: any
+  body?: unknown
   headers?: Record<string, string>
   onSuccess?: (data: T) => void
 }
@@ -30,7 +30,7 @@ export const useApiRequest = <T>() => {
           'Content-Type': 'application/json',
           ...headers,
         },
-        body: body ? JSON.stringify(body) : undefined,
+        body: body === undefined ? undefined : JSON.stringify(body),
       });
 
       if (!response.ok) {
