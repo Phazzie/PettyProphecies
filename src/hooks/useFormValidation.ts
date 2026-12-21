@@ -1,54 +1,32 @@
-import { useState, useCallback } from "react"
+import { useState, type ChangeEvent } from "react"
 import { getPassiveAggressiveMessage } from "../utils/validation"
 
-type ValidationRules = {
-  [key: string]: (value: string) => boolean
-}
+type Values = Record<string, string>
+type ValidationRules = Record<string, (value: string, fields: Readonly<Values>) => boolean>
 
-type ValidationErrors = {
-  [key: string]: string
-}
-
-export const useFormValidation = (initialState: { [key: string]: string }, rules: ValidationRules) => {
+/** Recompute cross-field checks from the same render. Only touched fields show errors. */
+export function useFormValidation(initialState: Values, rules: ValidationRules) {
   const [values, setValues] = useState(initialState)
-  const [errors, setErrors] = useState<ValidationErrors>({})
-  const [isValid, setIsValid] = useState(false)
+  const [touched, setTouched] = useState<Record<string, boolean>>({})
+  const errors: Values = {}
+  let isValid = true
 
-  const validateField = useCallback(
-    (name: string, value: string) => {
-      const validateRule = rules[name]
-      const isValidField = validateRule(value)
-      const errorMessage = getPassiveAggressiveMessage(name, isValidField)
+  for (const [name, rule] of Object.entries(rules)) {
+    const valid = rule(values[name], values)
+    if (!valid) isValid = false
+    if (touched[name]) errors[name] = getPassiveAggressiveMessage(name, valid)
+  }
 
-      setErrors((prevErrors) => ({
-        ...prevErrors,
-        [name]: errorMessage,
-      }))
+  function handleChange(event: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) {
+    const { name, value } = event.target
+    setValues(previous => ({ ...previous, [name]: value }))
+    setTouched(previous => ({ ...previous, [name]: true }))
+  }
 
-      return isValidField
-    },
-    [rules],
-  )
-
-  const handleChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-      const { name, value } = event.target
-      setValues((prevValues) => ({
-        ...prevValues,
-        [name]: value,
-      }))
-
-      validateField(name, value)
-    },
-    [validateField],
-  )
-
-  const validateForm = useCallback(() => {
-    const formIsValid = Object.keys(rules).every((key) => validateField(key, values[key]))
-    setIsValid(formIsValid)
-    return formIsValid
-  }, [rules, validateField, values])
+  function validateForm() {
+    setTouched(Object.fromEntries(Object.keys(rules).map(name => [name, true])))
+    return isValid
+  }
 
   return { values, errors, isValid, handleChange, validateForm }
 }
-

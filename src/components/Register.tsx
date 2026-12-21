@@ -20,7 +20,7 @@ export const Register: React.FC = () => {
       username: validateUsername,
       email: validateEmail,
       password: validatePassword,
-      confirmPassword: (value) => value === values.password,
+      confirmPassword: (value, fields) => value === fields.password,
     },
   )
 

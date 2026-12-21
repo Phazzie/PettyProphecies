@@ -53,6 +53,7 @@ export const TarotReading: React.FC = () => {
           headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
         })
         setReading(data)
+        setRating(null)
         toast.info(getPassiveAggressiveMessage("reading"))
       } catch (err) {
         console.error("Error getting tarot reading:", err)
